@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -13,6 +12,7 @@ public class RhythmPad : MonoBehaviour
     const float PerfectMs = 60f, GoodMs = 150f;
     const int PerfectPoints = 100, GoodPoints = 50;
 
+    static readonly Color BackgroundColor = new Color(0.08f, 0.05f, 0.17f);
     static readonly Color PadColor = new Color(0.30f, 0.45f, 1f);
     static readonly Color PerfectColor = new Color(1f, 0.82f, 0.25f);
     static readonly Color GoodColor = new Color(0.31f, 0.89f, 1f);
@@ -21,20 +21,14 @@ public class RhythmPad : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot() => new GameObject("RhythmPad").AddComponent<RhythmPad>();
 
-    class Spark
-    {
-        public Image Image;
-        public Vector2 Pos, Vel;
-        public float Life, MaxLife;
-    }
-
     AudioSource _metronome;
+    Camera _camera;
+    ParticleSystem _sparks;
     RectTransform _canvas, _pad, _popup;
     Image _padImage;
     Text _scoreText, _label, _info, _version;
     Sprite _circle;
     Font _font;
-    readonly List<Spark> _sparks = new List<Spark>();
 
     int _score, _combo;
     float _shownScore, _shake, _popupAge = 99f;
@@ -44,7 +38,12 @@ public class RhythmPad : MonoBehaviour
     {
         _font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, 64);
         _circle = MakeCircle(256);
+        BuildCamera();
         BuildUI();
+
+        // Iskry to zwykły ParticleSystem zapisany jako prefab w Assets/Resources/Sparks.prefab.
+        // Jego wygląd (kolory, prędkość, grawitację) zmienia się w inspektorze, bez kodu.
+        _sparks = Instantiate(Resources.Load<ParticleSystem>("Sparks"));
 
         _metronome = gameObject.AddComponent<AudioSource>();
         _metronome.clip = MakeClick();
@@ -86,7 +85,6 @@ public class RhythmPad : MonoBehaviour
             _info.color = WithAlpha(Color.white, alpha);
         }
 
-        UpdateSparks(dt);
         _version.text = (FeedbackRaw.UseCompleted ? "Kod: gotowy" : "Kod: warsztat") + "   [Tab]";
     }
 
@@ -119,60 +117,44 @@ public class RhythmPad : MonoBehaviour
         EmitSparks(feedback.SparkCount(rating, _combo), _ratingColor);
     }
 
-    // iskry
-
     void EmitSparks(int count, Color color)
     {
-        for (int i = 0; i < count; i++)
-        {
-            float angle = Random.Range(0f, Mathf.PI * 2f);
-            var spark = new Spark
-            {
-                Image = MakeImage(_canvas, _circle, color, Vector2.zero, Vector2.one * 14f),
-                Pos = _pad.anchoredPosition,
-                Vel = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(300f, 800f),
-                MaxLife = Random.Range(0.4f, 0.8f)
-            };
-            spark.Life = spark.MaxLife;
-            _sparks.Add(spark);
-        }
+        if (count <= 0) return;
+        // iskry startują ze środka padu, trochę bliżej kamery niż kanwa
+        _sparks.transform.position = _pad.position + Vector3.back;
+        var settings = new ParticleSystem.EmitParams { startColor = color, applyShapeToPosition = true };
+        _sparks.Emit(settings, count);
     }
 
-    void UpdateSparks(float dt)
+    // budowanie sceny
+
+    // Kamera ortograficzna: 1 jednostka świata = 100 pikseli kanwy (1080 px wysokości = 10,8 jednostki).
+    void BuildCamera()
     {
-        for (int i = _sparks.Count - 1; i >= 0; i--)
-        {
-            var s = _sparks[i];
-            s.Life -= dt;
-            if (s.Life <= 0f)
-            {
-                Destroy(s.Image.gameObject);
-                _sparks.RemoveAt(i);
-                continue;
-            }
-            s.Vel.y -= 900f * dt;  // grawitacja
-            s.Vel *= 1f - 2f * dt; // opór powietrza
-            s.Pos += s.Vel * dt;
-            s.Image.rectTransform.anchoredPosition = s.Pos;
-            s.Image.color = WithAlpha(s.Image.color, s.Life / s.MaxLife);
-        }
+        _camera = new GameObject("Camera").AddComponent<Camera>();
+        _camera.orthographic = true;
+        _camera.orthographicSize = 5.4f;
+        _camera.transform.position = new Vector3(0, 0, -10);
+        _camera.clearFlags = CameraClearFlags.SolidColor;
+        _camera.backgroundColor = BackgroundColor;
+        _camera.depth = 10; // rysuje się po ewentualnej domyślnej kamerze ze sceny
+        if (FindFirstObjectByType<AudioListener>() == null) _camera.gameObject.AddComponent<AudioListener>();
     }
 
-    // budowanie interfejsu
-
+    // Kanwa w trybie Screen Space Camera (a nie Overlay), bo tylko wtedy
+    // ParticleSystem może się rysować nad interfejsem.
     void BuildUI()
     {
         var go = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler));
-        go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = _camera;
+        canvas.planeDistance = 10; // kanwa leży na z = 0
         var scaler = go.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 1f;
         _canvas = (RectTransform)go.transform;
-
-        var background = MakeImage(_canvas, null, new Color(0.08f, 0.05f, 0.17f), Vector2.zero, Vector2.zero);
-        background.rectTransform.anchorMin = Vector2.zero;
-        background.rectTransform.anchorMax = Vector2.one;
 
         _padImage = MakeImage(_canvas, _circle, PadColor, Vector2.zero, new Vector2(300, 300));
         _pad = _padImage.rectTransform;
