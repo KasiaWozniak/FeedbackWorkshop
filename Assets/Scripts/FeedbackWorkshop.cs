@@ -25,40 +25,15 @@ public class FeedbackWorkshop : FeedbackRaw
         return 1f;
     }
 
-    public override float BeatPulse(float time, float beatDuration)
+    public override void PlayHitEffect(ParticleSystem sparks, Rating rating, Color color)
     {
-        // TODO 4: 1 dokładnie na uderzeniu metronomu i szybki spadek do 0 (faza: 0 = uderzenie, 1 = tuż przed następnym)
-        // Dostępne: `time`, `beatDuration`, `pulseSharpness`, `Mathf.Repeat`, `Mathf.Exp`
-        return 0f;
-    }
-
-    public override float ShakeOffset(float shakeTimeLeft)
-    {
-        // TODO 5: Pad trzęsie się na boki coraz słabiej, aż do zatrzymania
-        // Dostępne: `shakeTimeLeft`, `shakeDuration`, `shakeFrequency`, `shakeAmplitude`, `Mathf.Sin`
-        return 0f;
-    }
-
-    public override string ComboText(int combo)
-    {
-        // TODO 6: Zwróć np. "COMBO x5", ale dopiero od `minCombo` trafień z rzędu
-        // Dostępne: `combo`, `minCombo`
-        return "";
-    }
-
-    public override string TimingText(float errorMs)
-    {
-        // TODO 7: "w punkt!" gdy błąd jest mniejszy niż `onTimeMs`, w przeciwnym razie np. "40 ms za późno"
-        // Dostępne: `errorMs` (ujemny = za wcześnie), `onTimeMs`, `Mathf.Abs`
-        return "";
-    }
-
-    public override int SparkCount(Rating rating, int combo)
-    {
-        if (rating == Rating.Perfect) return perfectSparks;
-        if (rating == Rating.Good) return goodSparks;
-        // TODO 8 (Bonus): Im dłuższe combo, tym więcej iskier, ale z limitem
-        // Dostępne: `combo`, `sparksPerCombo`, `maxComboBonus`, `Mathf.Min`
-        return 0;
+        // TODO 4a: Przy GOOD wypuść `goodSparks` iskier w kolorze oceny
+        // Dostępne: `sparks.Emit(ustawienia, liczba)`, `new ParticleSystem.EmitParams { startColor = color, applyShapeToPosition = true }`
+        // TODO 4b: Przy PERFECT wypuść więcej iskier (`perfectSparks`) i niech lecą szybciej (pamiętaj o przywróceniu prędkości przy GOOD)
+        // Dostępne: `perfectSparks`, `perfectSpeed`, `var main = sparks.main;`, `main.startSpeedMultiplier`
+        // TODO 4c (Bonus): Przy MISS niech z padu spadnie kilka szarych "okruchów" zamiast iskier
+        // Dostępne: `missCrumbs`, `EmitParams.velocity`, `EmitParams.startSize`, `Color.gray`, `Random.Range`
+        // TODO 5 (Bonus, bez kodu): Otwórz Assets/Resources/Sparks.prefab i zmień wygląd iskier w inspektorze,
+        // np. kształt w module Shape, ruch w module Noise albo ślady w module Trails
     }
 }

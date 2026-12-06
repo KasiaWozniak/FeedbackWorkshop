@@ -3,7 +3,7 @@ using UnityEngine;
 public enum Rating { Miss, Good, Perfect }
 
 // Wszystkie obliczenia informacji zwrotnej w jednym miejscu. RhythmPad pyta tę klasę,
-// jak szybko ma rosnąć licznik, jak duży ma być napis, jak mocno trząść padem itd.
+// jak szybko ma rosnąć licznik, jak duży ma być napis i jakie cząsteczki wypuścić.
 // Uzupełniacie FeedbackWorkshop. Klawisz Tab w grze przełącza na gotową wersję do porównania.
 public abstract class FeedbackRaw
 {
@@ -21,24 +21,13 @@ public abstract class FeedbackRaw
     protected float fadeStart = 0.6f;        // od kiedy zaczyna znikać
     protected float popupLife = 0.9f;        // kiedy znika całkiem
 
-    // puls w rytm metronomu
-    protected float pulseSharpness = 6f;     // im więcej, tym krótszy błysk
-
-    // potrząśnięcie padu po MISS
-    protected float shakeDuration = 0.35f;
-    protected float shakeFrequency = 70f;
-    protected float shakeAmplitude = 20f;    // w pikselach
-
-    // teksty
-    protected int minCombo = 2;
-    protected float onTimeMs = 15f;          // poniżej tego błędu piszemy "w punkt!"
-
-    // iskry
-    protected int perfectSparks = 40, goodSparks = 20;
-    protected int sparksPerCombo = 4, maxComboBonus = 10;
+    // cząsteczki
+    protected int goodSparks = 20;
+    protected int perfectSparks = 50;
+    protected float perfectSpeed = 1.6f;     // mnożnik prędkości iskier przy PERFECT
+    protected int missCrumbs = 8;
 
     public float PopupLife => popupLife;
-    public float ShakeDuration => shakeDuration;
 
     // Funkcja wygładzająca: dochodzi do 1 z lekkim przestrzeleniem, jak sprężynka.
     protected static float EaseOutBack(float t)
@@ -56,16 +45,7 @@ public abstract class FeedbackRaw
     // Przezroczystość napisu oceny (1 = widoczny, 0 = niewidoczny).
     public abstract float PopupAlpha(float age);
 
-    // 1 dokładnie na uderzeniu metronomu, potem spada do 0 aż do następnego.
-    public abstract float BeatPulse(float time, float beatDuration);
-
-    // Przesunięcie padu w poziomie, shakeTimeLeft maleje od shakeDuration do 0.
-    public abstract float ShakeOffset(float shakeTimeLeft);
-
-    public abstract string ComboText(int combo);
-
-    // errorMs < 0 = za wcześnie, > 0 = za późno
-    public abstract string TimingText(float errorMs);
-
-    public abstract int SparkCount(Rating rating, int combo);
+    // Wywoływane przy każdym wciśnięciu. `sparks` to ParticleSystem z Assets/Resources/Sparks.prefab,
+    // ustawiony już w środku padu, a `color` to kolor oceny.
+    public abstract void PlayHitEffect(ParticleSystem sparks, Rating rating, Color color);
 }

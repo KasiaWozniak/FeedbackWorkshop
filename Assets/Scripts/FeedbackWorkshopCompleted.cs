@@ -18,33 +18,31 @@ public class FeedbackWorkshopCompleted : FeedbackRaw
         return 1f - Mathf.InverseLerp(fadeStart, popupLife, age);
     }
 
-    public override float BeatPulse(float time, float beatDuration)
+    public override void PlayHitEffect(ParticleSystem sparks, Rating rating, Color color)
     {
-        float phase = Mathf.Repeat(time, beatDuration) / beatDuration;
-        return Mathf.Exp(-phase * pulseSharpness);
-    }
+        var main = sparks.main;
+        var settings = new ParticleSystem.EmitParams { startColor = color, applyShapeToPosition = true };
 
-    public override float ShakeOffset(float shakeTimeLeft)
-    {
-        return Mathf.Sin(shakeTimeLeft * shakeFrequency) * shakeAmplitude * shakeTimeLeft / shakeDuration;
-    }
-
-    public override string ComboText(int combo)
-    {
-        return combo >= minCombo ? "COMBO x" + combo : "";
-    }
-
-    public override string TimingText(float errorMs)
-    {
-        if (Mathf.Abs(errorMs) < onTimeMs) return "w punkt!";
-        return $"{Mathf.Abs(errorMs):0} ms " + (errorMs < 0 ? "za wcześnie" : "za późno");
-    }
-
-    public override int SparkCount(Rating rating, int combo)
-    {
-        int bonus = Mathf.Min(combo, maxComboBonus) * sparksPerCombo;
-        if (rating == Rating.Perfect) return perfectSparks + bonus;
-        if (rating == Rating.Good) return goodSparks + bonus;
-        return 0;
+        if (rating == Rating.Perfect)
+        {
+            main.startSpeedMultiplier = perfectSpeed;
+            sparks.Emit(settings, perfectSparks);
+        }
+        else if (rating == Rating.Good)
+        {
+            main.startSpeedMultiplier = 1f;
+            sparks.Emit(settings, goodSparks);
+        }
+        else
+        {
+            settings.startColor = Color.gray;
+            settings.startSize = 0.2f;
+            for (int i = 0; i < missCrumbs; i++)
+            {
+                // każdy okruch dostaje własną, niewielką prędkość, więc wypuszczamy je pojedynczo
+                settings.velocity = new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(-1f, 0.5f), 0);
+                sparks.Emit(settings, 1);
+            }
+        }
     }
 }

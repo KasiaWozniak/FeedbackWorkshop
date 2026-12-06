@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// Scena warsztatu: jeden okrągły pad na środku ekranu i metronom.
-// Gracz wciska spację (albo klika) w rytm, a gra ocenia trafienie i pokazuje informację zwrotną.
-// Wszystkie liczby efektów pochodzą z FeedbackRaw.Current, więc ten plik można zostawić w spokoju.
+// Scena warsztatu: jeden okrągły pad na środku ekranu, który pulsuje w stałym rytmie.
+// Gracz wciska spację (albo klika) w rytm pulsu, a gra ocenia trafienie i pokazuje informację zwrotną.
+// Wszystkie efekty pochodzą z FeedbackRaw.Current, więc ten plik można zostawić w spokoju.
 public class RhythmPad : MonoBehaviour
 {
     const float Bpm = 100f;
@@ -21,17 +21,16 @@ public class RhythmPad : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot() => new GameObject("RhythmPad").AddComponent<RhythmPad>();
 
-    AudioSource _metronome;
     Camera _camera;
     ParticleSystem _sparks;
     RectTransform _canvas, _pad, _popup;
     Image _padImage;
-    Text _scoreText, _label, _info, _version;
+    Text _scoreText, _label, _version;
     Sprite _circle;
     Font _font;
 
-    int _score, _combo;
-    float _shownScore, _shake, _popupAge = 99f;
+    int _score;
+    float _time, _shownScore, _popupAge = 99f;
     Color _ratingColor;
 
     void Awake()
@@ -44,17 +43,13 @@ public class RhythmPad : MonoBehaviour
         // Iskry to zwykły ParticleSystem zapisany jako prefab w Assets/Resources/Sparks.prefab.
         // Jego wygląd (kolory, prędkość, grawitację) zmienia się w inspektorze, bez kodu.
         _sparks = Instantiate(Resources.Load<ParticleSystem>("Sparks"));
-
-        _metronome = gameObject.AddComponent<AudioSource>();
-        _metronome.clip = MakeClick();
-        _metronome.loop = true;
-        _metronome.Play();
     }
 
     void Update()
     {
         var feedback = FeedbackRaw.Current;
         float dt = Time.deltaTime;
+        _time += dt;
 
         var kb = Keyboard.current;
         var mouse = Mouse.current;
@@ -65,12 +60,11 @@ public class RhythmPad : MonoBehaviour
         _shownScore = feedback.RollScore(_shownScore, _score);
         _scoreText.text = Mathf.RoundToInt(_shownScore).ToString();
 
-        // TODO 4: puls w rytm, TODO 5: potrząśnięcie
-        float pulse = feedback.BeatPulse(_metronome.time, Beat);
+        // Puls padu to wskazówka rytmu dla gracza: 1 na każdym uderzeniu, potem szybko spada.
+        float phase = Mathf.Repeat(_time, Beat) / Beat;
+        float pulse = Mathf.Exp(-phase * 6f);
         _pad.localScale = Vector3.one * (1f + 0.08f * pulse);
         _padImage.color = Color.Lerp(PadColor, Color.white, 0.35f * pulse);
-        _shake = Mathf.Max(0f, _shake - dt);
-        _pad.anchoredPosition = new Vector2(feedback.ShakeOffset(_shake), 0);
 
         // TODO 2 i 3: napis oceny
         _popupAge += dt;
@@ -79,10 +73,8 @@ public class RhythmPad : MonoBehaviour
         if (popupVisible)
         {
             float scale = feedback.PopupScale(_popupAge);
-            float alpha = feedback.PopupAlpha(_popupAge);
             _popup.localScale = new Vector3(scale, scale, 1);
-            _label.color = WithAlpha(_ratingColor, alpha);
-            _info.color = WithAlpha(Color.white, alpha);
+            _label.color = WithAlpha(_ratingColor, feedback.PopupAlpha(_popupAge));
         }
 
         _version.text = (FeedbackRaw.UseCompleted ? "Kod: gotowy" : "Kod: warsztat") + "   [Tab]";
@@ -90,40 +82,22 @@ public class RhythmPad : MonoBehaviour
 
     void Hit()
     {
-        var feedback = FeedbackRaw.Current;
-
-        // błąd względem najbliższego uderzenia metronomu
-        float t = _metronome.time;
+        // błąd względem najbliższego uderzenia rytmu
+        float t = Mathf.Repeat(_time, Beat);
         float errorMs = (t < Beat / 2f ? t : t - Beat) * 1000f;
         float abs = Mathf.Abs(errorMs);
         var rating = abs <= PerfectMs ? Rating.Perfect : abs <= GoodMs ? Rating.Good : Rating.Miss;
 
-        if (rating == Rating.Miss)
-        {
-            _combo = 0;
-            _shake = feedback.ShakeDuration;
-        }
-        else
-        {
-            _combo++;
-            _score += rating == Rating.Perfect ? PerfectPoints : GoodPoints;
-        }
+        if (rating == Rating.Perfect) _score += PerfectPoints;
+        if (rating == Rating.Good) _score += GoodPoints;
 
         _ratingColor = rating == Rating.Perfect ? PerfectColor : rating == Rating.Good ? GoodColor : MissColor;
         _label.text = rating.ToString().ToUpper();
-        _info.text = (feedback.TimingText(errorMs) + "   " + feedback.ComboText(_combo)).Trim();
         _popupAge = 0f;
 
-        EmitSparks(feedback.SparkCount(rating, _combo), _ratingColor);
-    }
-
-    void EmitSparks(int count, Color color)
-    {
-        if (count <= 0) return;
-        // iskry startują ze środka padu, trochę bliżej kamery niż kanwa
+        // TODO 4: cząsteczki. Iskry startują ze środka padu, trochę bliżej kamery niż kanwa.
         _sparks.transform.position = _pad.position + Vector3.back;
-        var settings = new ParticleSystem.EmitParams { startColor = color, applyShapeToPosition = true };
-        _sparks.Emit(settings, count);
+        FeedbackRaw.Current.PlayHitEffect(_sparks, rating, _ratingColor);
     }
 
     // budowanie sceny
@@ -138,7 +112,6 @@ public class RhythmPad : MonoBehaviour
         _camera.clearFlags = CameraClearFlags.SolidColor;
         _camera.backgroundColor = BackgroundColor;
         _camera.depth = 10; // rysuje się po ewentualnej domyślnej kamerze ze sceny
-        if (FindFirstObjectByType<AudioListener>() == null) _camera.gameObject.AddComponent<AudioListener>();
     }
 
     // Kanwa w trybie Screen Space Camera (a nie Overlay), bo tylko wtedy
@@ -163,11 +136,10 @@ public class RhythmPad : MonoBehaviour
         _popup.SetParent(_canvas, false);
         _popup.anchoredPosition = new Vector2(0, 280);
         _label = MakeText(_popup, "", 90, Vector2.zero);
-        _info = MakeText(_popup, "", 32, new Vector2(0, -75));
         _popup.gameObject.SetActive(false);
 
         _scoreText = MakeText(_canvas, "0", 72, new Vector2(0, 450));
-        MakeText(_canvas, "Wciskaj spację w rytm metronomu", 28, new Vector2(0, -420)).color = new Color(1, 1, 1, 0.5f);
+        MakeText(_canvas, "Wciskaj spację, gdy pad pulsuje", 28, new Vector2(0, -420)).color = new Color(1, 1, 1, 0.5f);
         _version = MakeText(_canvas, "", 24, new Vector2(-760, -500));
         _version.color = new Color(1, 1, 1, 0.5f);
     }
@@ -206,8 +178,7 @@ public class RhythmPad : MonoBehaviour
         return c;
     }
 
-    // grafika i dźwięk generowane z kodu, żeby projekt nie potrzebował żadnych plików
-
+    // Okrąg generowany z kodu, żeby projekt nie potrzebował plików graficznych.
     static Sprite MakeCircle(int size)
     {
         var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -220,21 +191,5 @@ public class RhythmPad : MonoBehaviour
             }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
-    }
-
-    // Jedno uderzenie metronomu, plik trwa dokładnie jedną miarę i jest zapętlony.
-    static AudioClip MakeClick()
-    {
-        const int rate = 44100;
-        int length = Mathf.RoundToInt(Beat * rate);
-        var data = new float[length];
-        for (int i = 0; i < length; i++)
-        {
-            float t = i / (float)rate;
-            data[i] = 0.5f * Mathf.Sin(2f * Mathf.PI * 1500f * t) * Mathf.Exp(-t * 60f);
-        }
-        var clip = AudioClip.Create("Click", length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
     }
 }
