@@ -11,6 +11,7 @@ public class RhythmPad : MonoBehaviour
     const float Beat = 60f / Bpm;
     const float PerfectMs = 60f, GoodMs = 150f;
     const int PerfectPoints = 100, GoodPoints = 50;
+    const float BarGoal = 2000f; // tyle punktów wypełnia cały słupek
 
     static readonly Color BackgroundColor = new Color(0.08f, 0.05f, 0.17f);
     static readonly Color PadColor = new Color(0.30f, 0.45f, 1f);
@@ -24,7 +25,7 @@ public class RhythmPad : MonoBehaviour
     Camera _camera;
     ParticleSystem _sparks;
     RectTransform _canvas, _pad, _popup;
-    Image _padImage;
+    Image _padImage, _barFill;
     Text _scoreText, _label, _version;
     Sprite _circle;
     Font _font;
@@ -56,9 +57,10 @@ public class RhythmPad : MonoBehaviour
         if (kb != null && kb.tabKey.wasPressedThisFrame) FeedbackRaw.UseCompleted = !FeedbackRaw.UseCompleted;
         if ((kb != null && kb.spaceKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame)) Hit();
 
-        // TODO 1: licznik
+        // TODO 1: licznik i słupek
         _shownScore = feedback.RollScore(_shownScore, _score);
         _scoreText.text = Mathf.RoundToInt(_shownScore).ToString();
+        _barFill.fillAmount = _shownScore / BarGoal;
 
         // Puls padu to wskazówka rytmu dla gracza: 1 na każdym uderzeniu, potem szybko spada.
         float phase = Mathf.Repeat(_time, Beat) / Beat;
@@ -139,6 +141,14 @@ public class RhythmPad : MonoBehaviour
         _popup.gameObject.SetActive(false);
 
         _scoreText = MakeText(_canvas, "0", 72, new Vector2(0, 450));
+
+        // Słupek punktów po lewej stronie padu. Typ Filled potrzebuje sprite'a, dlatego biały kwadrat.
+        var square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+        MakeImage(_canvas, square, new Color(1, 1, 1, 0.12f), new Vector2(-450, 0), new Vector2(50, 400));
+        _barFill = MakeImage(_canvas, square, PerfectColor, new Vector2(-450, 0), new Vector2(50, 400));
+        _barFill.type = Image.Type.Filled;
+        _barFill.fillMethod = Image.FillMethod.Vertical;
+        _barFill.fillAmount = 0f;
         MakeText(_canvas, "Wciskaj spację, gdy pad pulsuje", 28, new Vector2(0, -420)).color = new Color(1, 1, 1, 0.5f);
         _version = MakeText(_canvas, "", 24, new Vector2(-760, -500));
         _version.color = new Color(1, 1, 1, 0.5f);

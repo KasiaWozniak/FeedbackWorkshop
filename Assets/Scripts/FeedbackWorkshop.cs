@@ -4,7 +4,7 @@ public class FeedbackWorkshop : FeedbackRaw
 {
     public override float RollScore(float shown, int target)
     {
-        // TODO 1: Licznik ma "dobiegać" do wyniku zamiast skakać do niego od razu
+        // TODO 1: Licznik i słupek punktów mają "dobiegać" do wyniku zamiast skakać do niego od razu
         // Dostępne: `shown`, `target`, `scoreRollSpeed`, `Time.deltaTime`
         return target;
     }

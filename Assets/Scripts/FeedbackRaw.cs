@@ -12,7 +12,7 @@ public abstract class FeedbackRaw
     static readonly FeedbackRaw Completed = new FeedbackWorkshopCompleted();
     public static FeedbackRaw Current => UseCompleted ? Completed : Workshop;
 
-    // licznik punktów
+    // licznik i słupek punktów
     protected float scoreRollSpeed = 400f;   // punktów na sekundę
 
     // napis PERFECT / GOOD / MISS
@@ -36,7 +36,7 @@ public abstract class FeedbackRaw
         return 1f + c3 * Mathf.Pow(t - 1f, 3) + c1 * Mathf.Pow(t - 1f, 2);
     }
 
-    // Wartość licznika wyświetlana w tej klatce.
+    // Wartość punktów wyświetlana w tej klatce (licznik u góry i słupek po lewej).
     public abstract float RollScore(float shown, int target);
 
     // Skala napisu oceny, age = sekundy od pojawienia się.
