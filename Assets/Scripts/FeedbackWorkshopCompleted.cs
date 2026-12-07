@@ -39,7 +39,6 @@ public class FeedbackWorkshopCompleted : FeedbackRaw
             settings.startSize = 0.2f;
             for (int i = 0; i < missCrumbs; i++)
             {
-                // każdy okruch dostaje własną, niewielką prędkość, więc wypuszczamy je pojedynczo
                 settings.velocity = new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(-1f, 0.5f), 0);
                 sparks.Emit(settings, 1);
             }

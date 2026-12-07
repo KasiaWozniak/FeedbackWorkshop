@@ -4,7 +4,7 @@ public class FeedbackWorkshop : FeedbackRaw
 {
     public override float RollScore(float shown, int target)
     {
-        // TODO 1: Licznik i słupek punktów mają "dobiegać" do wyniku zamiast skakać do niego od razu
+        // TODO 1: Licznik ma płynnie zwiększać poziom słupka wyniku zamiast skakać do niego od razu
         // Dostępne: `shown`, `target`, `scoreRollSpeed`, `Time.deltaTime`
         return target;
     }
@@ -31,9 +31,7 @@ public class FeedbackWorkshop : FeedbackRaw
         // Dostępne: `sparks.Emit(ustawienia, liczba)`, `new ParticleSystem.EmitParams { startColor = color, applyShapeToPosition = true }`
         // TODO 4b: Przy PERFECT wypuść więcej iskier (`perfectSparks`) i niech lecą szybciej (pamiętaj o przywróceniu prędkości przy GOOD)
         // Dostępne: `perfectSparks`, `perfectSpeed`, `var main = sparks.main;`, `main.startSpeedMultiplier`
-        // TODO 4c (Bonus): Przy MISS niech z padu spadnie kilka szarych "okruchów" zamiast iskier
-        // Dostępne: `missCrumbs`, `EmitParams.velocity`, `EmitParams.startSize`, `Color.gray`, `Random.Range`
-        // TODO 5 (Bonus, bez kodu): Otwórz Assets/Resources/Sparks.prefab i zmień wygląd iskier w inspektorze,
+        // TODO 5: Otwórz Assets/Prefabs/Sparks.prefab i zmień wygląd iskier w inspektorze,
         // np. kształt w module Shape, ruch w module Noise albo ślady w module Trails
     }
 }
