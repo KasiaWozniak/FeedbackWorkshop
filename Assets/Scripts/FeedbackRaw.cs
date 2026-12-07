@@ -4,10 +4,7 @@ public enum Rating { Miss, Good, Perfect }
 
 public abstract class FeedbackRaw
 {
-    public static bool UseCompleted;
-    static readonly FeedbackRaw Workshop = new FeedbackWorkshop();
-    static readonly FeedbackRaw Completed = new FeedbackWorkshopCompleted();
-    public static FeedbackRaw Current => UseCompleted ? Completed : Workshop;
+    public static readonly FeedbackRaw Current = new FeedbackWorkshop();
 
     protected float scoreRollSpeed = 400f;   // punktów na sekundę
 

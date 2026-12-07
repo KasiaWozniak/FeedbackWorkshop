@@ -14,7 +14,6 @@ public class RhythmPad : MonoBehaviour
     [SerializeField] Image barFill;
     [SerializeField] Text scoreText;
     [SerializeField] Text ratingText;
-    [SerializeField] Text versionText;
     [SerializeField] ParticleSystem sparks;
 
     [SerializeField] Color padColor = new Color(0.30f, 0.45f, 1f);
@@ -34,7 +33,6 @@ public class RhythmPad : MonoBehaviour
 
         var kb = Keyboard.current;
         var mouse = Mouse.current;
-        if (kb != null && kb.tabKey.wasPressedThisFrame) FeedbackRaw.UseCompleted = !FeedbackRaw.UseCompleted;
         if ((kb != null && kb.spaceKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame)) Hit();
 
         // TODO 1: licznik i słupek
@@ -60,8 +58,6 @@ public class RhythmPad : MonoBehaviour
             color.a = feedback.PopupAlpha(_ratingAge);
             ratingText.color = color;
         }
-
-        versionText.text = (FeedbackRaw.UseCompleted ? "Kod: gotowy" : "Kod: warsztat") + "   [Tab]";
     }
 
     void Hit()
